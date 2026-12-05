@@ -138,7 +138,11 @@ function compiledContract() {
 
 async function buildProviders(session: WalletSession) {
   const origin = window.location.origin;
-  const zkConfigProvider = new FetchZkConfigProvider(`${origin}${ASSETS_URL}`);
+  const zkConfigProvider = new FetchZkConfigProvider(`${origin}${ASSETS_URL}`, {
+    // The provider stores `fetch` and calls it as a method, which browsers reject
+    // with "Illegal invocation". Bind it to window explicitly.
+    fetchFunc: window.fetch.bind(window),
+  });
   // Fetch the artifacts in the page first: a wallet that proves remotely must not be
   // asked to reach this dev server itself. The provider caches these values.
   await Promise.all([
