@@ -219,6 +219,29 @@ export async function createTokenWithWallet(
   };
 }
 
+/** Reads the unshielded token balance the contract itself holds (its treasury). */
+export async function getTreasuryBalance(
+  session: WalletSession,
+  contractAddress: string,
+): Promise<{ tokenColor: string; balance: bigint } | null> {
+  const publicDataProvider = indexerPublicDataProvider({
+    queryURL: session.configuration.indexerUri,
+    subscriptionURL: session.configuration.indexerWsUri || toWs(session.configuration.indexerUri),
+  });
+  const balances = (await publicDataProvider.queryUnshieldedBalances(
+    contractAddress as never,
+  )) as Record<string, bigint> | null;
+  if (!balances) return null;
+
+  const entries = Object.entries(balances)
+    .filter(([color, amount]) => amount > BigInt(0) && !/^0+$/.test(color))
+    .sort((left, right) => (right[1] > left[1] ? 1 : right[1] < left[1] ? -1 : 0));
+  if (entries.length === 0) return null;
+
+  const [tokenColor, balance] = entries[0];
+  return { tokenColor, balance };
+}
+
 /** Sends part of a token's treasury to a Preview unshielded address. */
 export async function transferWithWallet(
   session: WalletSession,
