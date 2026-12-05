@@ -1,5 +1,5 @@
-import Studio from "@/components/studio";
+import StudioMvp from "@/components/studio-mvp";
 
 export default function Home() {
-  return <Studio />;
+  return <StudioMvp />;
 }
