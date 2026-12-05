@@ -227,16 +227,14 @@ export async function getTreasuryBalance(
   const publicDataProvider = indexerPublicDataProvider(officialIndexer());
   const balances = (await publicDataProvider.queryUnshieldedBalances(
     contractAddress as never,
-  )) as Record<string, bigint> | null;
+  )) as ReadonlyArray<{ balance: bigint; tokenType: string }> | null;
   if (!balances) return null;
 
-  const entries = Object.entries(balances)
-    .filter(([color, amount]) => amount > BigInt(0) && !/^0+$/.test(color))
-    .sort((left, right) => (right[1] > left[1] ? 1 : right[1] < left[1] ? -1 : 0));
-  if (entries.length === 0) return null;
-
-  const [tokenColor, balance] = entries[0];
-  return { tokenColor, balance };
+  const entries = balances
+    .filter((entry) => entry.balance > BigInt(0) && !/^0+$/.test(entry.tokenType))
+    .sort((left, right) => (right.balance > left.balance ? 1 : right.balance < left.balance ? -1 : 0));
+  const best = entries[0];
+  return best ? { tokenColor: String(best.tokenType), balance: best.balance } : null;
 }
 
 /** Sends part of a token's treasury to a Preview unshielded address. */
