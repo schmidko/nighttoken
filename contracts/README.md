@@ -14,6 +14,10 @@ and must be proved with a ledger-v9 proof server (for example
 compiler into a repo-local `.compact` directory and writes
 `contracts/managed/studio-token`.
 
+For the browser flow, `npm run contracts:assets` copies the contract module into
+`src/contracts/studio-token` and the proving keys/ZKIR into
+`public/contracts/studio-token`.
+
 The first Preview deployment and the mint/transfer flow are documented in
 [docs/preview.md](../docs/preview.md).
 

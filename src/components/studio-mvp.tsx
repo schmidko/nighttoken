@@ -69,12 +69,41 @@ export default function StudioMvp() {
     setNotice("Demo wallet connected. Set NEXT_PUBLIC_MIDNIGHT_MODE=wallet to use a real Midnight wallet.");
   };
   const createToken = async (values: { name: string; symbol: string; supply: string; decimals: number }) => {
-    if (config.mode === "wallet") { setNotice("Wallet connected. Deploying the token contract from the browser is the next integration step; use demo mode to explore the draft flow."); return; }
+    if (config.mode === "wallet") {
+    if (!session) { setNotice("Connect a wallet first."); return; }
+    setNotice("Deploying the token contract… confirm the transactions in your wallet.");
+    try {
+      const { createTokenWithWallet } = await import("@/lib/midnight-token");
+      const result = await createTokenWithWallet(session, { name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals });
+      const token: StudioToken = { id: result.tokenId, name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals, balance: values.supply, locked: "0" };
+      setData((current) => ({ ...current, tokens: [...current.tokens, token] }));
+      setSelectedTokenId(token.id);
+      appendActivity(`Deployed ${token.symbol} at ${result.tokenId} (${result.transactionId}).`);
+      setScreen("dashboard");
+      setNotice(`${token.symbol} deployed on Preview. The fixed supply sits in the contract treasury; use Send to distribute it.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Token deployment failed.");
+    }
+    return;
+  }
     const result = await demoAdapter.createToken({ name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals });
     const token: StudioToken = { id: result.tokenId, name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals, balance: values.supply, locked: "0" };
     setData((current) => ({ ...current, tokens: [...current.tokens, token] })); setSelectedTokenId(token.id); appendActivity(`Created ${token.symbol} draft (${result.transactionId}).`); setScreen("dashboard"); setNotice(`${token.symbol} created in demo mode. Its mint action is ready to map to the wallet adapter.`);
   };
-  const send = async (recipient: string, amount: string) => { if (!selected) return; if (config.mode === "wallet") { setNotice("Wallet connected. Contract calls from the browser are the next integration step; use demo mode to explore the transfer flow."); return; } const result = await demoAdapter.transfer({ tokenId: selected.id, recipient, amount }); appendActivity(`Prepared ${amount} ${selected.symbol} for ${recipient.slice(0, 15)}… (${result.transactionId}).`); setNotice("Transfer validated and added to activity. Wallet confirmation is required in live mode."); setScreen("dashboard"); };
+  const send = async (recipient: string, amount: string) => { if (!selected) return; if (config.mode === "wallet") {
+    if (!session) { setNotice("Connect a wallet first."); return; }
+    setNotice("Submitting the transfer… confirm it in your wallet.");
+    try {
+      const { transferWithWallet } = await import("@/lib/midnight-token");
+      const result = await transferWithWallet(session, { tokenId: selected.id, recipient, amount });
+      appendActivity(`Sent ${amount} ${selected.symbol} to ${recipient.slice(0, 15)}… (${result.transactionId}).`);
+      setNotice("Transfer submitted to Preview.");
+      setScreen("dashboard");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Transfer failed.");
+    }
+    return;
+  } const result = await demoAdapter.transfer({ tokenId: selected.id, recipient, amount }); appendActivity(`Prepared ${amount} ${selected.symbol} for ${recipient.slice(0, 15)}… (${result.transactionId}).`); setNotice("Transfer validated and added to activity. Wallet confirmation is required in live mode."); setScreen("dashboard"); };
   const createCampaign = async (form: Omit<Campaign, "id" | "claimCount">) => {
     if (config.mode === "wallet") { setNotice("Wallet connected. Campaigns still need the claim contract; use demo mode to explore the draft flow."); return; } const result = await demoAdapter.createCampaign(form); setData((current) => ({ ...current, campaigns: [...current.campaigns, { ...form, id: result.campaignId, claimCount: 0 }] })); appendActivity(`Prepared campaign “${form.name}” (${result.transactionId}).`); setScreen("dashboard"); setNotice("Campaign draft created. Vault deployment and token deposit are the remaining wallet-mode actions."); };
 

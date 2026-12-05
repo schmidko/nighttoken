@@ -23,22 +23,27 @@ is not wired into the adapter yet.
 
 ```bash
 cp .env.example .env.local
+npm run contracts:compile   # Compact 0.36.1, language 0.28, runtime 0.21.0
+npm run contracts:assets    # copies the contract and ZK assets into the app
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Default configuration is
 safe Preview demo mode and does not need a local node.
 
-## Before enabling wallet mode
+## Wallet mode
 
-The token contract and its Preview deployment are done. What remains:
+The DApp Connector connection, token deployment and transfer are wired in
+[src/lib/midnight-wallet.ts](src/lib/midnight-wallet.ts) and
+[src/lib/midnight-token.ts](src/lib/midnight-token.ts). Keys stay in the wallet;
+the app only holds the connector. The browser flow is ready for an end-to-end
+test on Preview with a wallet that uses the official Preview endpoints (Lace
+2.5.2 still pins Blockfrost's retiring Preview node).
 
-1. Integrate the Midnight DApp Connector behind the adapter; never add recovery
-   phrases, private keys, or a server-side signer.
-2. Implement the real `connect`, `createToken` and `transfer` calls in the
-   guarded wallet adapter.
-3. Build and deploy the `claim-campaign` contract.
-4. Test the browser flow on Preview, then Preprod.
+Remaining work:
+
+1. End-to-end browser test with a supported wallet, then Preprod.
+2. Build and deploy the `claim-campaign` contract.
 
 See [docs/mvp.md](docs/mvp.md) for the delivery boundary and
 [docs/concept.md](docs/concept.md) for the wider product scope.
