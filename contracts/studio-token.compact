@@ -1,0 +1,58 @@
+pragma language_version 0.23;
+
+import CompactStandardLibrary;
+
+// The token color, supply custody, and mint authority are public ledger state.
+// Metadata remains in the Studio application until Midnight's token-standard
+// process defines a canonical on-chain metadata representation.
+export ledger token_color: Bytes<32>;
+export ledger initialized: Boolean;
+export ledger owner: Bytes<32>;
+
+constructor(owner_secret: Bytes<32>) {
+  owner = disclose(derive_owner_key(owner_secret));
+  initialized = false;
+}
+
+export circuit derive_owner_key(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "midnight-token-studio:owner:v1"),
+    secret
+  ]);
+}
+
+// Fixed-supply V1: the owner may mint exactly once. Supply lives in the
+// contract until the owner distributes it through `transfer`.
+export circuit mint_fixed_supply(secret: Bytes<32>, amount: Uint<64>): [] {
+  assert(owner == derive_owner_key(secret), "not authorized to mint");
+  assert(!initialized, "supply already minted");
+  assert(amount > 0, "supply must be positive");
+
+  const color = mintUnshieldedToken(
+    pad(32, "midnight-token-studio:token:v1"),
+    disclose(amount),
+    left<ContractAddress, UserAddress>(kernel.self())
+  );
+
+  token_color = color;
+  initialized = true;
+}
+
+// Owner-controlled distribution. Once a recipient holds the unshielded token,
+// ordinary wallet-to-wallet transfers happen outside this contract.
+export circuit transfer(
+  secret: Bytes<32>,
+  recipient: UserAddress,
+  amount: Uint<128>
+): [] {
+  assert(owner == derive_owner_key(secret), "not authorized to transfer");
+  assert(initialized, "token has not been minted");
+  assert(amount > 0, "amount must be positive");
+  assert(unshieldedBalanceGte(token_color, disclose(amount)), "insufficient balance");
+
+  sendUnshielded(
+    token_color,
+    disclose(amount),
+    right<ContractAddress, UserAddress>(disclose(recipient))
+  );
+}

@@ -1,5 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
+# Compact compiler output includes proving artifacts. Build it locally or in CI.
+contracts/managed/
+
 # dependencies
 /node_modules
 /.pnp
