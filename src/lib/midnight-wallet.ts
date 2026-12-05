@@ -40,14 +40,17 @@ export function injectedWallets(): Array<{ id: string; name: string }> {
  * Connects to the first injected Midnight wallet and reads the identity the UI
  * needs. The keys never leave the wallet; this module only holds the connector.
  */
-export async function connectWallet(networkId = "preview"): Promise<WalletSession> {
+export async function connectWallet(networkId = "preview", walletId?: string): Promise<WalletSession> {
   const wallets = (window as MidnightWindow).midnight;
   if (!wallets || Object.keys(wallets).length === 0) {
     throw new Error("No Midnight wallet detected. Install Lace (or another DApp Connector wallet) and reload.");
   }
 
-  const entry = Object.entries(wallets).find(([, wallet]) => typeof wallet?.connect === "function");
-  if (!entry) throw new Error("The injected wallet does not expose connect().");
+  const entries = Object.entries(wallets).filter(([, wallet]) => typeof wallet?.connect === "function");
+  const entry = walletId ? entries.find(([id]) => id === walletId) : entries[0];
+  if (!entry) {
+    throw new Error(walletId ? `Wallet "${walletId}" is not injected.` : "The injected wallet does not expose connect().");
+  }
   const [id, wallet] = entry;
 
   const api = await wallet.connect(networkId);
