@@ -179,16 +179,19 @@ async function buildProviders(session: WalletSession) {
 export async function createTokenWithWallet(
   session: WalletSession,
   input: { name: string; symbol: string; totalSupply: string; decimals: number },
+  onProgress?: (message: string) => void,
 ): Promise<CreatedToken> {
   if (session.networkId !== "preview") {
     throw new Error("Switch the wallet to Midnight Preview before creating a token.");
   }
 
+  onProgress?.("Preparing the wallet and ZK artifacts…");
   const providers = await buildProviders(session);
   const ownerSecret = crypto.getRandomValues(new Uint8Array(32));
   const supply = BigInt(input.totalSupply.replace(/[^0-9]/g, "") || "0");
   if (supply <= BigInt(0)) throw new Error("The token supply must be positive.");
 
+  onProgress?.("Step 1 of 2: deploy the token contract — confirm in your wallet.");
   const deployed = (await deployContract(providers as never, {
     compiledContract: compiledContract() as never,
     privateStateId: "studio-token",
@@ -197,6 +200,7 @@ export async function createTokenWithWallet(
   } as never)) as unknown as DeployResult;
 
   const contractAddress = deployed.deployTxData.public.contractAddress;
+  onProgress?.("Step 2 of 2: mint the fixed supply — confirm again in your wallet.");
   const mint = await deployed.callTx.mint_fixed_supply(ownerSecret, supply);
   const record: StoredContract = {
     contractAddress,
@@ -206,6 +210,7 @@ export async function createTokenWithWallet(
     createdAt: new Date().toISOString(),
   };
   saveContract(record);
+  console.info("Token deployed on Preview", record);
 
   return {
     transactionId: record.txId,

@@ -90,7 +90,7 @@ export default function StudioMvp() {
     setNotice("Deploying the token contract… confirm the transactions in your wallet.");
     try {
       const { createTokenWithWallet } = await import("@/lib/midnight-token");
-      const result = await createTokenWithWallet(session, { name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals });
+      const result = await createTokenWithWallet(session, { name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals }, setNotice);
       const token: StudioToken = { id: result.tokenId, name: values.name, symbol: values.symbol, totalSupply: values.supply, decimals: values.decimals, balance: values.supply, locked: "0" };
       setData((current) => ({ ...current, tokens: [...current.tokens, token] }));
       setSelectedTokenId(token.id);
