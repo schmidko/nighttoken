@@ -13,6 +13,7 @@ import { CostModel } from "@midnightntwrk/ledger-v9";
 import { MidnightBech32m, UnshieldedAddress } from "@midnightntwrk/wallet-sdk-address-format";
 import { Contract as StudioTokenContract } from "@/contracts/studio-token/contract/index.js";
 import type { WalletSession } from "./midnight-wallet";
+import { getMidnightConfig } from "./midnight-config";
 
 const ASSETS_URL = "/contracts/studio-token";
 const STORAGE_KEY = "midnight-token-studio:wallet-contracts:v1";
@@ -65,15 +66,13 @@ function decodeAddress(address: string): Uint8Array {
   return new Uint8Array(decoded.data);
 }
 
-function toWs(url: string): string {
-  if (!url) return "";
-  const parsed = new URL(url);
-  parsed.protocol = parsed.protocol === "https:" ? "wss:" : "ws:";
-  if (!parsed.pathname.endsWith("/ws")) {
-    parsed.pathname = `${parsed.pathname.replace(/\/$/, "")}/ws`;
-  }
-  return parsed.toString();
+function officialIndexer() {
+  const config = getMidnightConfig();
+  const subscriptionURL = config.indexerUrl.replace(/^http/, "ws").replace(/\/graphql$/, "/graphql/ws");
+  return { queryURL: config.indexerUrl, subscriptionURL };
 }
+
+
 
 function createPrivateStateProvider(): PrivateStateProvider {
   const states = new Map<string, Map<string, unknown>>();
@@ -159,10 +158,9 @@ async function buildProviders(session: WalletSession) {
     CostModel.initialCostModel(),
   );
   const { walletProvider, midnightProvider } = await dappConnectorWalletProviders(session.api);
-  const publicDataProvider = indexerPublicDataProvider({
-    queryURL: session.configuration.indexerUri,
-    subscriptionURL: session.configuration.indexerWsUri || toWs(session.configuration.indexerUri),
-  });
+  // Read through the public Preview indexer. The wallet's own indexer URL can
+  // carry a short-lived session token that expires while the page is open.
+  const publicDataProvider = indexerPublicDataProvider(officialIndexer());
 
   return {
     privateStateProvider: createPrivateStateProvider(),
@@ -224,10 +222,9 @@ export async function getTreasuryBalance(
   session: WalletSession,
   contractAddress: string,
 ): Promise<{ tokenColor: string; balance: bigint } | null> {
-  const publicDataProvider = indexerPublicDataProvider({
-    queryURL: session.configuration.indexerUri,
-    subscriptionURL: session.configuration.indexerWsUri || toWs(session.configuration.indexerUri),
-  });
+  // Read through the public Preview indexer. The wallet's own indexer URL can
+  // carry a short-lived session token that expires while the page is open.
+  const publicDataProvider = indexerPublicDataProvider(officialIndexer());
   const balances = (await publicDataProvider.queryUnshieldedBalances(
     contractAddress as never,
   )) as Record<string, bigint> | null;
