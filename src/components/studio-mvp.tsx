@@ -37,16 +37,33 @@ export default function StudioMvp() {
   }, []);
   useEffect(() => { if (ready) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }, [data, ready]);
   useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
     let active = true;
-    import("@/lib/midnight-wallet")
-      .then(({ injectedWallets }) => {
-        if (!active) return;
-        const list = injectedWallets();
-        setWallets(list);
-        setWalletId(list[0]?.id ?? "");
-      })
-      .catch(() => undefined);
-    return () => { active = false; };
+    const load = () => {
+      import("@/lib/midnight-wallet")
+        .then(({ injectedWallets }) => {
+          if (!active) return;
+          const list = injectedWallets();
+          console.info("Detected Midnight wallets", list);
+          setWallets(list);
+          setWalletId((current) => (current && list.some((entry) => entry.id === current) ? current : list[0]?.id ?? ""));
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const interval = window.setInterval(load, 500);
+    const stop = window.setTimeout(() => window.clearInterval(interval), 10000);
+    window.addEventListener("focus", load);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.clearTimeout(stop);
+      window.removeEventListener("focus", load);
+    };
   }, []);
 
   const selected = data.tokens.find((token) => token.id === selectedTokenId) ?? data.tokens[0];
@@ -58,7 +75,7 @@ export default function StudioMvp() {
         const connected = await connectWallet(config.network, walletId || undefined);
         setSession(connected);
         setWallet(connected.address);
-        setNotice(`${connected.name} connected on ${connected.networkId}. Address: ${connected.address}. tDUST: ${connected.dust.balance.toString()}. Node: ${connected.configuration.substrateNodeUri} · Indexer: ${connected.configuration.indexerUri}`);
+        setNotice(`${connected.name} connected on ${connected.networkId}. tDUST: ${connected.dust.balance.toString()}.`);
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "Wallet connection failed.");
       }
@@ -107,7 +124,7 @@ export default function StudioMvp() {
   const createCampaign = async (form: Omit<Campaign, "id" | "claimCount">) => {
     if (config.mode === "wallet") { setNotice("Wallet connected. Campaigns still need the claim contract; use demo mode to explore the draft flow."); return; } const result = await demoAdapter.createCampaign(form); setData((current) => ({ ...current, campaigns: [...current.campaigns, { ...form, id: result.campaignId, claimCount: 0 }] })); appendActivity(`Prepared campaign “${form.name}” (${result.transactionId}).`); setScreen("dashboard"); setNotice("Campaign draft created. Vault deployment and token deposit are the remaining wallet-mode actions."); };
 
-  return <main className="min-h-screen bg-[#09090d] text-[#f7f4ed]"><header className="border-b border-white/10"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8"><button onClick={() => setScreen("dashboard")} className="flex items-center gap-3 text-left"><span className="grid size-9 place-items-center rounded-xl bg-[#b8f563] font-black text-[#12170b]">M</span><span className="font-semibold">Midnight <span className="text-white/45">Token Studio</span></span></button><div className="flex items-center gap-3"><span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{config.network} · {config.mode}</span>{session && <span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{session.dust.balance.toString()} tDUST</span>}{wallets.length > 1 && <select value={walletId} onChange={(event) => setWalletId(event.target.value)} className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 outline-none">{wallets.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select>}<button onClick={connect} className="rounded-full border border-[#b8f563]/60 px-4 py-2 text-sm font-medium text-[#d8ff9b] hover:bg-[#b8f563] hover:text-[#12170b]">{wallet ? shorten(wallet) : "Connect wallet"}</button></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[210px_1fr] lg:px-8"><nav className="flex gap-2 overflow-auto text-sm lg:flex-col"><Nav label="Dashboard" active={screen === "dashboard"} onClick={() => setScreen("dashboard")} /><Nav label="Create token" active={screen === "token"} onClick={() => setScreen("token")} /><Nav label="Send tokens" active={screen === "send"} disabled={!selected} onClick={() => setScreen("send")} /><Nav label="Bulk distribution" active={screen === "bulk"} disabled={!selected} onClick={() => setScreen("bulk")} /><Nav label="Claim campaigns" active={screen === "campaign"} disabled={!selected} onClick={() => setScreen("campaign")} /></nav><section className="min-w-0">{notice && <Notice text={notice} onClose={() => setNotice(null)} />}{screen === "dashboard" && <Dashboard data={data} config={config} onCreate={() => setScreen("token")} onToken={(id, action) => { setSelectedTokenId(id); setScreen(action); }} />}{screen === "token" && <TokenForm onCancel={() => setScreen("dashboard")} onSubmit={createToken} />}{screen === "send" && selected && <SendForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={send} />}{screen === "bulk" && selected && <BulkForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={(rows) => { appendActivity(`Prepared ${rows.length} ${selected.symbol} distribution entries.`); setNotice("Batch plan saved in activity. Live mode will submit wallet-approved batches."); setScreen("dashboard"); }} />}{screen === "campaign" && selected && <CampaignForm token={selected} tokens={data.tokens} onCancel={() => setScreen("dashboard")} onSubmit={createCampaign} />}</section></div></main>;
+  return <main className="min-h-screen bg-[#09090d] text-[#f7f4ed]"><header className="border-b border-white/10"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8"><button onClick={() => setScreen("dashboard")} className="flex items-center gap-3 text-left"><span className="grid size-9 place-items-center rounded-xl bg-[#b8f563] font-black text-[#12170b]">M</span><span className="font-semibold">Midnight <span className="text-white/45">Token Studio</span></span></button><div className="flex items-center gap-3"><span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{config.network} · {config.mode}</span>{session && <span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{session.dust.balance.toString()} tDUST</span>}{wallets.length > 0 && <select value={walletId} onChange={(event) => setWalletId(event.target.value)} className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/70 outline-none">{wallets.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}</select>}<button onClick={connect} className="rounded-full border border-[#b8f563]/60 px-4 py-2 text-sm font-medium text-[#d8ff9b] hover:bg-[#b8f563] hover:text-[#12170b]">{wallet ? `${session?.name ?? "Wallet"} · ${shorten(wallet)}` : "Connect wallet"}</button></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[210px_1fr] lg:px-8"><nav className="flex gap-2 overflow-auto text-sm lg:flex-col"><Nav label="Dashboard" active={screen === "dashboard"} onClick={() => setScreen("dashboard")} /><Nav label="Create token" active={screen === "token"} onClick={() => setScreen("token")} /><Nav label="Send tokens" active={screen === "send"} disabled={!selected} onClick={() => setScreen("send")} /><Nav label="Bulk distribution" active={screen === "bulk"} disabled={!selected} onClick={() => setScreen("bulk")} /><Nav label="Claim campaigns" active={screen === "campaign"} disabled={!selected} onClick={() => setScreen("campaign")} /></nav><section className="min-w-0">{notice && <Notice text={notice} onClose={() => setNotice(null)} />}{screen === "dashboard" && <Dashboard data={data} config={config} onCreate={() => setScreen("token")} onToken={(id, action) => { setSelectedTokenId(id); setScreen(action); }} />}{screen === "token" && <TokenForm onCancel={() => setScreen("dashboard")} onSubmit={createToken} />}{screen === "send" && selected && <SendForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={send} />}{screen === "bulk" && selected && <BulkForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={(rows) => { appendActivity(`Prepared ${rows.length} ${selected.symbol} distribution entries.`); setNotice("Batch plan saved in activity. Live mode will submit wallet-approved batches."); setScreen("dashboard"); }} />}{screen === "campaign" && selected && <CampaignForm token={selected} tokens={data.tokens} onCancel={() => setScreen("dashboard")} onSubmit={createCampaign} />}</section></div></main>;
 }
 
 function Nav({ label, active, disabled, onClick }: { label: string; active: boolean; disabled?: boolean; onClick: () => void }) { return <button disabled={disabled} onClick={onClick} className={`shrink-0 rounded-lg px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-30 ${active ? "bg-white/10 font-medium" : "text-white/55 hover:bg-white/5 hover:text-white"}`}>{label}</button>; }
