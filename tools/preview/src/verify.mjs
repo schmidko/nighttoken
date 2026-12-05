@@ -31,6 +31,6 @@ console.log(
     exists: read !== null,
     era: read?.contractState?.era,
     protocolVersion: read?.protocolVersion,
-    run,
+    ...(run && run.contractAddress === address ? { run } : {}),
   }),
 );
