@@ -44,7 +44,7 @@ export default function StudioMvp() {
         const connected = await connectWallet(config.network);
         setSession(connected);
         setWallet(connected.address);
-        setNotice(`${connected.name} connected on ${connected.networkId}. tDUST balance: ${connected.dust.balance.toString()}.`);
+        setNotice(`${connected.name} connected on ${connected.networkId}. tDUST: ${connected.dust.balance.toString()}. Node: ${connected.configuration.substrateNodeUri} · Indexer: ${connected.configuration.indexerUri}`);
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "Wallet connection failed.");
       }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConnectedAPI } from "@midnight-ntwrk/dapp-connector-api";
+import type { Configuration, ConnectedAPI } from "@midnight-ntwrk/dapp-connector-api";
 
 type InjectedWallet = {
   name?: string;
@@ -24,6 +24,7 @@ export type WalletSession = {
     shieldedCoinPublicKey: string;
     shieldedEncryptionPublicKey: string;
   };
+  configuration: Configuration;
   api: ConnectedAPI;
 };
 
@@ -50,11 +51,13 @@ export async function connectWallet(networkId = "preview"): Promise<WalletSessio
   const [id, wallet] = entry;
 
   const api = await wallet.connect(networkId);
-  const [unshielded, dust, shielded] = await Promise.all([
+  const [unshielded, dust, shielded, configuration] = await Promise.all([
     api.getUnshieldedAddress(),
     api.getDustBalance(),
     api.getShieldedAddresses(),
+    api.getConfiguration(),
   ]);
+  console.info("Midnight wallet configuration", configuration);
 
   return {
     id,
@@ -63,6 +66,7 @@ export async function connectWallet(networkId = "preview"): Promise<WalletSessio
     address: unshielded.unshieldedAddress,
     dust,
     shielded,
+    configuration,
     api,
   };
 }
