@@ -1,0 +1,17 @@
+{
+  "name": "@nighttoken/preview-smoke",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wallet:init": "node src/wallet-init.mjs",
+    "wallet:show": "node src/wallet-init.mjs --show"
+  },
+  "dependencies": {
+    "@midnightntwrk/wallet-sdk-abstractions": "3.0.0",
+    "@midnightntwrk/wallet-sdk-address-format": "4.0.1",
+    "@midnightntwrk/wallet-sdk-hd": "4.0.0",
+    "@midnightntwrk/wallet-sdk-unshielded-wallet": "4.0.1",
+    "@scure/bip39": "^2.4.0"
+  }
+}

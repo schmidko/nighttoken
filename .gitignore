@@ -3,6 +3,13 @@
 # Compact compiler output includes proving artifacts. Build it locally or in CI.
 contracts/managed/
 
+# Preview smoke-test tooling (nested install and the dedicated test wallet)
+tools/preview/node_modules/
+tools/preview/.wallet.json
+
+# Repo-local Compact toolchain installed by scripts/compile-contracts.sh
+.compact/
+
 # dependencies
 /node_modules
 /.pnp
