@@ -12,6 +12,9 @@
 
 ## Required before live wallet mode
 
+The `studio-token` artifact is built for ledger v9 and already deployed on
+Preview; see [preview.md](preview.md). The remaining items below still apply.
+
 - A compiled, tested `studio-token` Compact artifact and deployment flow.
 - A compiled, audited `claim-campaign` Compact artifact.
 - Midnight DApp Connector/Lace integration pinned to the target network's support matrix.

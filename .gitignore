@@ -49,3 +49,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Preview smoke test output
+tools/preview/preview-run.json
+tools/preview/.midnight-level*/
+tools/preview/.generated/
+tools/preview/midnight-level-db/

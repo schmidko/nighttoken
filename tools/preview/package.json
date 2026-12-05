@@ -5,9 +5,22 @@
   "type": "module",
   "scripts": {
     "wallet:init": "node src/wallet-init.mjs",
-    "wallet:show": "node src/wallet-init.mjs --show"
+    "wallet:show": "node src/wallet-init.mjs --show",
+    "wallet:status": "node src/wallet-status.mjs",
+    "dust:register": "node src/register-dust.mjs",
+    "deploy": "node src/deploy.mjs",
+    "verify": "node src/verify.mjs"
   },
   "dependencies": {
+    "@midnight-ntwrk/compact-js": "^3.0.2",
+    "@midnight-ntwrk/compact-runtime": "^0.21.0",
+    "@midnight-ntwrk/midnight-js-contracts": "^5.0.1",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "^5.0.1",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "^5.0.1",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "^5.0.1",
+    "@midnight-ntwrk/midnight-js-node-zk-config-provider": "^5.0.1",
+    "@midnight-ntwrk/midnight-js-types": "^5.0.1",
+    "@midnightntwrk/wallet-sdk": "^2.0.1",
     "@midnightntwrk/wallet-sdk-abstractions": "3.0.0",
     "@midnightntwrk/wallet-sdk-address-format": "4.0.1",
     "@midnightntwrk/wallet-sdk-hd": "4.0.0",

@@ -1,8 +1,21 @@
 # Contracts boundary
 
 The web application must never compile or invent contract artifacts in a user
-session. Contract source, generated artifacts, proving keys, and their exact
-Midnight toolchain versions are versioned and deployed as a separate release.
+session. Contract source and the exact Midnight toolchain versions are versioned
+here; generated artifacts (including proving keys) stay out of the app tree and
+are rebuilt locally or in CI.
+
+## Preview target
+
+Preview runs ledger v9 (protocol version `2,001,100`). Compile with Compact
+`0.36.1` and language `0.28`; the generated contract reports runtime `0.21.0`
+and must be proved with a ledger-v9 proof server (for example
+`midnightntwrk/proof-server:9.0.2`). `npm run contracts:compile` installs that
+compiler into a repo-local `.compact` directory and writes
+`contracts/managed/studio-token`.
+
+The first Preview deployment and the mint/transfer flow are documented in
+[docs/preview.md](../docs/preview.md).
 
 MVP contracts required before wallet mode is enabled:
 
