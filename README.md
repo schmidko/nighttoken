@@ -36,9 +36,9 @@ safe Preview demo mode and does not need a local node.
 The DApp Connector connection, token deployment and transfer are wired in
 [src/lib/midnight-wallet.ts](src/lib/midnight-wallet.ts) and
 [src/lib/midnight-token.ts](src/lib/midnight-token.ts). Keys stay in the wallet;
-the app only holds the connector. The browser flow is ready for an end-to-end
-test on Preview with a wallet that uses the official Preview endpoints (Lace
-2.5.2 still pins Blockfrost's retiring Preview node).
+the app only holds the connector. The flow is tested end-to-end on Preview with
+1AM: connect, deploy, mint and transfer. Lace 2.5.2 still pins its Preview node
+to Blockfrost's retiring endpoint and cannot submit there.
 
 Remaining work:
 
