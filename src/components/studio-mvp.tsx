@@ -98,7 +98,8 @@ export default function StudioMvp() {
       setScreen("dashboard");
       setNotice(`${token.symbol} deployed on Preview. The fixed supply sits in the contract treasury; use Send to distribute it.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Token deployment failed.");
+      console.error("Token deployment failed", error);
+      setNotice(errorText(error));
     }
     return;
   }
@@ -116,7 +117,8 @@ export default function StudioMvp() {
       setNotice("Transfer submitted to Preview.");
       setScreen("dashboard");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Transfer failed.");
+      console.error("Transfer failed", error);
+      setNotice(errorText(error));
     }
     return;
   } const result = await demoAdapter.transfer({ tokenId: selected.id, recipient, amount }); appendActivity(`Prepared ${amount} ${selected.symbol} for ${recipient.slice(0, 15)}… (${result.transactionId}).`); setNotice("Transfer validated and added to activity. Wallet confirmation is required in live mode."); setScreen("dashboard"); };
@@ -124,6 +126,12 @@ export default function StudioMvp() {
     if (config.mode === "wallet") { setNotice("Wallet connected. Campaigns still need the claim contract; use demo mode to explore the draft flow."); return; } const result = await demoAdapter.createCampaign(form); setData((current) => ({ ...current, campaigns: [...current.campaigns, { ...form, id: result.campaignId, claimCount: 0 }] })); appendActivity(`Prepared campaign “${form.name}” (${result.transactionId}).`); setScreen("dashboard"); setNotice("Campaign draft created. Vault deployment and token deposit are the remaining wallet-mode actions."); };
 
   return <main className="min-h-screen bg-[#09090d] text-[#f7f4ed]"><header className="border-b border-white/10"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8"><button onClick={() => setScreen("dashboard")} className="flex items-center gap-3 text-left"><span className="grid size-9 place-items-center rounded-xl bg-[#b8f563] font-black text-[#12170b]">M</span><span className="font-semibold">Midnight <span className="text-white/45">Token Studio</span></span></button><div className="flex items-center gap-3"><span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{config.network} · {config.mode}</span>{session && <span className="hidden rounded-full bg-white/7 px-3 py-1.5 text-xs text-white/55 sm:inline">{session.dust.balance.toString()} tDUST</span>}<button onClick={() => { if (!wallet && wallets.length <= 1 && wallets[0]) { void connect(wallets[0].id); } else { setWalletMenuOpen(true); } }} className="rounded-full border border-[#b8f563]/60 px-4 py-2 text-sm font-medium text-[#d8ff9b] hover:bg-[#b8f563] hover:text-[#12170b]">{wallet ? `${session?.name ?? "Wallet"} · ${shorten(wallet)}` : "Connect wallet"}</button></div></div></header><div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[210px_1fr] lg:px-8"><nav className="flex gap-2 overflow-auto text-sm lg:flex-col"><Nav label="Dashboard" active={screen === "dashboard"} onClick={() => setScreen("dashboard")} /><Nav label="Create token" active={screen === "token"} onClick={() => setScreen("token")} /><Nav label="Send tokens" active={screen === "send"} disabled={!selected} onClick={() => setScreen("send")} /><Nav label="Bulk distribution" active={screen === "bulk"} disabled={!selected} onClick={() => setScreen("bulk")} /><Nav label="Claim campaigns" active={screen === "campaign"} disabled={!selected} onClick={() => setScreen("campaign")} /></nav><section className="min-w-0">{notice && <Notice text={notice} onClose={() => setNotice(null)} />}{screen === "dashboard" && <Dashboard data={data} config={config} onCreate={() => setScreen("token")} onToken={(id, action) => { setSelectedTokenId(id); setScreen(action); }} />}{screen === "token" && <TokenForm onCancel={() => setScreen("dashboard")} onSubmit={createToken} />}{screen === "send" && selected && <SendForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={send} />}{screen === "bulk" && selected && <BulkForm token={selected} tokens={data.tokens} onToken={setSelectedTokenId} onCancel={() => setScreen("dashboard")} onSubmit={(rows) => { appendActivity(`Prepared ${rows.length} ${selected.symbol} distribution entries.`); setNotice("Batch plan saved in activity. Live mode will submit wallet-approved batches."); setScreen("dashboard"); }} />}{screen === "campaign" && selected && <CampaignForm token={selected} tokens={data.tokens} onCancel={() => setScreen("dashboard")} onSubmit={createCampaign} />}</section></div>{walletMenuOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-5" onClick={() => setWalletMenuOpen(false)}><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#15151b] p-5" onClick={(event) => event.stopPropagation()}><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Choose a wallet</h2><button onClick={() => setWalletMenuOpen(false)} aria-label="Close wallet picker">×</button></div><div className="mt-4 space-y-2">{wallets.length === 0 ? <p className="text-sm text-white/50">No Midnight wallet detected. Install Lace or 1AM and reload.</p> : wallets.map((candidate) => <button key={candidate.id} onClick={() => { setWalletMenuOpen(false); void connect(candidate.id); }} className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-sm hover:border-[#b8f563]/50"><span>{candidate.name}</span><span className="text-xs text-white/40">{candidate.id}</span></button>)}</div><p className="mt-4 text-xs text-white/40">Approve the connection in the wallet you pick.</p></div></div>}</main>;
+}
+
+function errorText(error: unknown): string {
+  if (!(error instanceof Error)) return "Unknown error.";
+  const cause = error.cause;
+  return cause ? `${error.message} (${cause instanceof Error ? cause.message : String(cause)})` : error.message;
 }
 
 function Nav({ label, active, disabled, onClick }: { label: string; active: boolean; disabled?: boolean; onClick: () => void }) { return <button disabled={disabled} onClick={onClick} className={`shrink-0 rounded-lg px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-30 ${active ? "bg-white/10 font-medium" : "text-white/55 hover:bg-white/5 hover:text-white"}`}>{label}</button>; }

@@ -139,6 +139,16 @@ function compiledContract() {
 async function buildProviders(session: WalletSession) {
   const origin = window.location.origin;
   const zkConfigProvider = new FetchZkConfigProvider(`${origin}${ASSETS_URL}`);
+  // Fetch the artifacts in the page first: a wallet that proves remotely must not be
+  // asked to reach this dev server itself. The provider caches these values.
+  await Promise.all([
+    zkConfigProvider.getArtifactRuntimeVersion(),
+    ...["mint_fixed_supply", "transfer"].flatMap((circuit) => [
+      zkConfigProvider.getProverKey(circuit),
+      zkConfigProvider.getVerifierKey(circuit),
+      zkConfigProvider.getZKIR(circuit),
+    ]),
+  ]);
   const proofProvider = await dappConnectorProofProvider(
     session.api,
     zkConfigProvider,
