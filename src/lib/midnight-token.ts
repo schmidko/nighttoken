@@ -251,7 +251,8 @@ export async function transferWithWallet(
   const deployed = (await findDeployedContract(providers as never, {
     compiledContract: compiledContract() as never,
     contractAddress: record.contractAddress as never,
-    privateStateId: "studio-token",
+    // The contract has no witnesses, so there is no private state to name.
+    // Naming an id the provider holds nothing under is refused explicitly.
   } as never)) as unknown as DeployResult;
 
   const amount = BigInt(input.amount.replace(/[^0-9]/g, "") || "0");
