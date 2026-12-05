@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { demoAdapter } from "@/lib/midnight-adapter";
 import { getMidnightConfig } from "@/lib/midnight-config";
 import type { WalletSession } from "@/lib/midnight-wallet";
@@ -12,11 +12,12 @@ type Activity = { id: string; text: string; at: string };
 type PersistedStudio = { tokens: StudioToken[]; campaigns: Campaign[]; activity: Activity[] };
 
 const STORAGE_KEY = "midnight-token-studio:mvp:v1";
+const WALLET_SESSION_KEY = "midnight-token-studio:wallet-session:v1";
 const input = "mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm outline-none placeholder:text-white/25 focus:border-[#b8f563]";
 const defaultData: PersistedStudio = { tokens: [], campaigns: [], activity: [] };
 
 export default function StudioMvp() {
-  const config = getMidnightConfig();
+  const config = useMemo(() => getMidnightConfig(), []);
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [wallet, setWallet] = useState<string | null>(null);
   const [session, setSession] = useState<WalletSession | null>(null);
@@ -26,6 +27,7 @@ export default function StudioMvp() {
   const [ready, setReady] = useState(false);
   const [selectedTokenId, setSelectedTokenId] = useState<string>("");
   const [notice, setNotice] = useState<string | null>(null);
+  const autoConnectTried = useRef(false);
 
   useEffect(() => {
     const hydration = window.setTimeout(() => {
@@ -67,13 +69,14 @@ export default function StudioMvp() {
 
   const selected = data.tokens.find((token) => token.id === selectedTokenId) ?? data.tokens[0];
   const appendActivity = (text: string) => setData((current) => ({ ...current, activity: [{ id: crypto.randomUUID(), text, at: new Date().toISOString() }, ...current.activity].slice(0, 12) }));
-  const connect = async (selectedWalletId?: string) => {
+  const connect = useCallback(async (selectedWalletId?: string) => {
     if (config.mode === "wallet") {
       try {
         const { connectWallet } = await import("@/lib/midnight-wallet");
         const connected = await connectWallet(config.network, selectedWalletId);
         setSession(connected);
         setWallet(connected.address);
+        window.localStorage.setItem(WALLET_SESSION_KEY, JSON.stringify({ walletId: connected.id, networkId: connected.networkId }));
         setNotice(`${connected.name} connected on ${connected.networkId}. tDUST: ${connected.dust.balance.toString()}.`);
       } catch (error) {
         setNotice(error instanceof Error ? error.message : "Wallet connection failed.");
@@ -83,7 +86,22 @@ export default function StudioMvp() {
     const result = await demoAdapter.connect();
     setWallet(result.address);
     setNotice("Demo wallet connected. Set NEXT_PUBLIC_MIDNIGHT_MODE=wallet to use a real Midnight wallet.");
-  };
+  }, [config]);
+  useEffect(() => {
+    if (autoConnectTried.current || wallets.length === 0) return;
+    let saved: { walletId?: string } | null = null;
+    try {
+      saved = JSON.parse(window.localStorage.getItem(WALLET_SESSION_KEY) ?? "null") as { walletId?: string } | null;
+    } catch {
+      saved = null;
+    }
+    if (!saved?.walletId) return;
+    if (!wallets.some((entry) => entry.id === saved?.walletId)) return;
+    autoConnectTried.current = true;
+    const timer = window.setTimeout(() => { void connect(saved.walletId); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [wallets, connect]);
+
   const createToken = async (values: { name: string; symbol: string; supply: string; decimals: number }) => {
     if (config.mode === "wallet") {
     if (!session) { setNotice("Connect a wallet first."); return; }
