@@ -1,0 +1,68 @@
+"use client";
+
+import type { ConnectedAPI } from "@midnight-ntwrk/dapp-connector-api";
+
+type InjectedWallet = {
+  name?: string;
+  icon?: string;
+  apiVersion?: string;
+  connect: (networkId: string) => Promise<ConnectedAPI>;
+};
+
+type MidnightWindow = Window & {
+  midnight?: Record<string, InjectedWallet>;
+};
+
+export type WalletSession = {
+  id: string;
+  name: string;
+  networkId: string;
+  address: string;
+  dust: { balance: bigint; cap: bigint };
+  shielded: {
+    shieldedAddress: string;
+    shieldedCoinPublicKey: string;
+    shieldedEncryptionPublicKey: string;
+  };
+  api: ConnectedAPI;
+};
+
+/** Wallets injected through the Midnight DApp Connector, for a picker or diagnostics. */
+export function injectedWallets(): Array<{ id: string; name: string }> {
+  const wallets = (window as MidnightWindow).midnight ?? {};
+  return Object.entries(wallets)
+    .filter(([, wallet]) => typeof wallet?.connect === "function")
+    .map(([id, wallet]) => ({ id, name: wallet.name ?? id }));
+}
+
+/**
+ * Connects to the first injected Midnight wallet and reads the identity the UI
+ * needs. The keys never leave the wallet; this module only holds the connector.
+ */
+export async function connectWallet(networkId = "preview"): Promise<WalletSession> {
+  const wallets = (window as MidnightWindow).midnight;
+  if (!wallets || Object.keys(wallets).length === 0) {
+    throw new Error("No Midnight wallet detected. Install Lace (or another DApp Connector wallet) and reload.");
+  }
+
+  const entry = Object.entries(wallets).find(([, wallet]) => typeof wallet?.connect === "function");
+  if (!entry) throw new Error("The injected wallet does not expose connect().");
+  const [id, wallet] = entry;
+
+  const api = await wallet.connect(networkId);
+  const [unshielded, dust, shielded] = await Promise.all([
+    api.getUnshieldedAddress(),
+    api.getDustBalance(),
+    api.getShieldedAddresses(),
+  ]);
+
+  return {
+    id,
+    name: wallet.name ?? id,
+    networkId,
+    address: unshielded.unshieldedAddress,
+    dust,
+    shielded,
+    api,
+  };
+}
