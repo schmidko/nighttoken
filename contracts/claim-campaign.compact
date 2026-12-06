@@ -44,6 +44,15 @@ export pure circuit derive_creator_key(secret: Bytes<32>): Bytes<32> {
   ]);
 }
 
+// Creator funds the campaign. The wallet pays `amount` of the campaign token
+// into the contract; receiveUnshielded makes that payment a condition of the
+// transaction, and the wallet adds and signs the unshielded inputs.
+export circuit deposit(secret: Bytes<32>, amount: Uint<128>): [] {
+  assert(creator == derive_creator_key(secret), "not the creator");
+  assert(disclose(amount) > 0, "amount must be positive");
+  receiveUnshielded(token_color, disclose(amount));
+}
+
 circuit assert_claimable(): [] {
   assert(!closed, "campaign is closed");
   assert(blockTimeGte(start_time), "campaign has not started");

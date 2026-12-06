@@ -8,9 +8,13 @@ are rebuilt locally or in CI.
 ## Claim campaign V1
 
 One deployed `claim-campaign` contract per campaign. The contract is the token
-treasury: the creator funds it by calling the token contract's
-`transfer_to_contract` with the campaign address.
+treasury. The creator first moves tokens from the token treasury to their own
+wallet with `studio-token`'s `transfer`, then funds the campaign with its
+`deposit` circuit. `deposit` uses `receiveUnshielded`, so the creator's wallet
+pays the tokens into the contract and signs the unshielded inputs.
 
+- `deposit(secret, amount)`: creator-only, `receiveUnshielded` payment into the
+  campaign.
 - `claim(recipient)`: open, one claim per wallet address, within the time
   window and below `max_claims`.
 - `close(secret)`: creator-only early stop.
@@ -18,6 +22,9 @@ treasury: the creator funds it by calling the token contract's
   or close.
 
 Times are Unix seconds, matching Compact's block-time predicates.
+
+The Preview E2E (deposit, claim, duplicate rejection, close, withdraw) passes;
+see [docs/preview.md](../docs/preview.md).
 
 ## Preview target
 
@@ -37,8 +44,7 @@ The first Preview deployment and the mint/transfer flow are documented in
 
 Contracts:
 
-1. `studio-token`: creator-controlled unshielded token mint, transfer, and
-   `transfer_to_contract` for funding a campaign.
+1. `studio-token`: creator-controlled unshielded token mint and transfer.
 2. `claim-campaign` (V1): fixed-reward claim campaign, time window, max claims,
    one claim per wallet address, creator close/withdraw.
 

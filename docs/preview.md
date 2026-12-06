@@ -86,10 +86,13 @@ Blockfrost's retiring endpoint and cannot submit on this network.
 ## Claim campaign contract (V1)
 
 `contracts/claim-campaign.compact` compiles for ledger v9 (runtime `0.21.0`).
-It is one contract per campaign and holds the reward pool itself. The creator
-funds it by calling `studio-token`'s `transfer_to_contract` with the campaign
-address.
+It is one contract per campaign and holds the reward pool itself. To fund it,
+the creator moves tokens from the token treasury to their own wallet with
+`studio-token`'s `transfer`, then calls the campaign's `deposit` circuit. That
+circuit uses `receiveUnshielded`, so the creator's wallet pays the tokens into
+the campaign and signs the unshielded inputs.
 
+- `deposit(secret, amount)`: creator-only `receiveUnshielded` payment.
 - `claim(recipient)`: open campaigns, one claim per wallet address, inside the
   start/end window and below the maximum claim count.
 - `close(secret)`: creator-only early stop.
@@ -97,7 +100,31 @@ address.
   or close.
 
 Not in V1: whitelist proofs, NIGHT balance/holding eligibility, per-wallet
-allocation. The deploy/claim/withdraw E2E run is the next step.
+allocation.
+
+### Claim campaign E2E (passed 2026-12-06)
+
+- Token `MOO-CAMPAIGN`:
+  `8f356bc759a845174b954808604ae5eeccbe9df35d3ea6a4c87dc495416bce8f`
+  (color `dfbda341…2431`).
+- Campaign:
+  `7ec2d4661ddc0e67fba199151e2229809593ae5aa49084ef1482dcf94fee40bc`
+  (reward 1,000, max 10 claims, two-hour window).
+- Token treasury → creator wallet (20,000):
+  `00c83e8c256c55108dc1ddfb43acb30a72b457b64afdbf559d2b431753391b1464`
+- Deposit into the campaign (20,000, `receiveUnshielded`):
+  `00d970b8c7362b0d33a2ac0a8cca1f45769b4bf896ac30ec89183595a0008dc6ac`
+- First claim (1,000):
+  `00dff3d36bd01e5d9cf37e0ac185290bb932070daa2503a936dc55ef33eac9f504`
+- Duplicate claim: rejected with `failed assert: wallet has already claimed`.
+- Close:
+  `00b394874ff15f5e47416dcd74d312758bea2c25110b59830ffd3dab08332251a2`
+- Withdraw remaining 19,000:
+  `00cb51788d3b0aa411cd3680df18b07a046d807bfe8ab1ad4a51d90e2f5f90916f`
+
+The campaign treasury reads empty afterwards; the creator wallet holds 20,000
+tokens. The CLI wallet provider now signs the unshielded inputs that a
+`receiveUnshielded` payment adds (`facade.signRecipe`).
 
 ## Reproduce
 

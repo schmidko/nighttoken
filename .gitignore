@@ -60,3 +60,4 @@ tools/preview/midnight-level-db/
 # Browser contract artifacts generated from contracts/managed
 src/contracts/
 public/contracts/
+tools/preview/campaign-e2e.json

@@ -56,22 +56,3 @@ export circuit transfer(
     right<ContractAddress, UserAddress>(disclose(recipient))
   );
 }
-
-// Owner-authorized transfer to another contract's address. Used to fund a
-// claim campaign, whose treasury is the campaign contract itself.
-export circuit transfer_to_contract(
-  secret: Bytes<32>,
-  recipient: ContractAddress,
-  amount: Uint<128>
-): [] {
-  assert(owner == derive_owner_key(secret), "not authorized to transfer");
-  assert(initialized, "token has not been minted");
-  assert(amount > 0, "amount must be positive");
-  assert(unshieldedBalanceGte(token_color, disclose(amount)), "insufficient balance");
-
-  sendUnshielded(
-    token_color,
-    disclose(amount),
-    left<ContractAddress, UserAddress>(disclose(recipient))
-  );
-}

@@ -9,7 +9,8 @@
     "wallet:status": "node src/wallet-status.mjs",
     "dust:register": "node src/register-dust.mjs",
     "deploy": "node src/deploy.mjs",
-    "verify": "node src/verify.mjs"
+    "verify": "node src/verify.mjs",
+    "campaign:e2e": "node src/campaign-e2e.mjs"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-js": "^3.0.2",
