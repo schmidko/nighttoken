@@ -58,5 +58,5 @@ tools/preview/.generated/
 tools/preview/midnight-level-db/
 
 # Browser contract artifacts generated from contracts/managed
-src/contracts/studio-token/
-public/contracts/studio-token/
+src/contracts/
+public/contracts/
