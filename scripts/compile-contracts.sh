@@ -10,3 +10,4 @@ compact_dir="${COMPACT_DIRECTORY:-$PWD/.compact}"
 mkdir -p "$compact_dir"
 COMPACT_DIRECTORY="$compact_dir" "$compact_bin" update "$compact_version" >/dev/null
 COMPACT_DIRECTORY="$compact_dir" "$compact_bin" compile contracts/studio-token.compact contracts/managed/studio-token
+COMPACT_DIRECTORY="$compact_dir" "$compact_bin" compile contracts/claim-campaign.compact contracts/managed/claim-campaign

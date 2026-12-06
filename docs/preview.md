@@ -83,6 +83,22 @@ confirmation. The contract's unshielded balance now reads empty, so the whole
 supply moved to the 1AM wallet. Lace 2.5.2 still pins its Preview node to
 Blockfrost's retiring endpoint and cannot submit on this network.
 
+## Claim campaign contract (V1)
+
+`contracts/claim-campaign.compact` compiles for ledger v9 (runtime `0.21.0`).
+It is one contract per campaign and holds the reward pool itself. The creator
+funds it by calling `studio-token`'s `transfer_to_contract` with the campaign
+address.
+
+- `claim(recipient)`: open campaigns, one claim per wallet address, inside the
+  start/end window and below the maximum claim count.
+- `close(secret)`: creator-only early stop.
+- `withdraw_remaining(secret, recipient, amount)`: creator-only after the end
+  or close.
+
+Not in V1: whitelist proofs, NIGHT balance/holding eligibility, per-wallet
+allocation. The deploy/claim/withdraw E2E run is the next step.
+
 ## Reproduce
 
 ```bash

@@ -1,0 +1,91 @@
+pragma language_version 0.28;
+
+import CompactStandardLibrary;
+
+// One deployed campaign contract per campaign. The contract holds the token
+// reward pool; claims pay out of that pool. V1 supports open campaigns with one
+// claim per wallet address. Whitelist/NIGHT eligibility arrives later.
+//
+// start_time and end_time are Unix seconds, matching the ledger's block time.
+
+export ledger creator: Bytes<32>;
+export ledger token_color: Bytes<32>;
+export ledger reward: Uint<64>;
+export ledger max_claims: Uint<32>;
+export ledger claim_count: Uint<32>;
+export ledger start_time: Uint<64>;
+export ledger end_time: Uint<64>;
+export ledger closed: Boolean;
+export ledger claimed: Set<UserAddress>;
+
+constructor(
+  creator_secret: Bytes<32>,
+  token_color_: Bytes<32>,
+  reward_: Uint<64>,
+  max_claims_: Uint<32>,
+  start_time_: Uint<64>,
+  end_time_: Uint<64>
+) {
+  assert(disclose(end_time_) > disclose(start_time_), "end must be after start");
+  creator = disclose(derive_creator_key(creator_secret));
+  token_color = disclose(token_color_);
+  reward = disclose(reward_);
+  max_claims = disclose(max_claims_);
+  start_time = disclose(start_time_);
+  end_time = disclose(end_time_);
+  claim_count = 0;
+  closed = false;
+}
+
+export pure circuit derive_creator_key(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([
+    pad(32, "midnight-token-studio:camp:v1"),
+    secret
+  ]);
+}
+
+circuit assert_claimable(): [] {
+  assert(!closed, "campaign is closed");
+  assert(blockTimeGte(start_time), "campaign has not started");
+  assert(blockTimeLt(end_time), "campaign has ended");
+  assert(claim_count < max_claims, "all claims have been made");
+}
+
+// Anyone can claim once per wallet address while the campaign is active.
+export circuit claim(recipient: UserAddress): [] {
+  assert_claimable();
+  assert(!claimed.member(disclose(recipient)), "wallet has already claimed");
+  claimed.insert(disclose(recipient));
+  claim_count = (claim_count + 1) as Uint<32>;
+  assert(unshieldedBalanceGte(token_color, reward), "campaign balance is too low");
+
+  sendUnshielded(
+    token_color,
+    reward,
+    right<ContractAddress, UserAddress>(disclose(recipient))
+  );
+}
+
+// Creator-only: stop the campaign early. Tokens can then be withdrawn.
+export circuit close(secret: Bytes<32>): [] {
+  assert(creator == derive_creator_key(secret), "not the creator");
+  closed = true;
+}
+
+// Creator-only: withdraw remaining tokens after the campaign ended or was closed.
+export circuit withdraw_remaining(
+  secret: Bytes<32>,
+  recipient: UserAddress,
+  amount: Uint<64>
+): [] {
+  assert(creator == derive_creator_key(secret), "not the creator");
+  assert(closed || blockTimeGte(end_time), "campaign is still running");
+  assert(disclose(amount) > 0, "amount must be positive");
+  assert(unshieldedBalanceGte(token_color, disclose(amount)), "insufficient balance");
+
+  sendUnshielded(
+    token_color,
+    disclose(amount),
+    right<ContractAddress, UserAddress>(disclose(recipient))
+  );
+}
