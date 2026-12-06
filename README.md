@@ -43,7 +43,7 @@ to Blockfrost's retiring endpoint and cannot submit there.
 Remaining work:
 
 1. End-to-end browser test with a supported wallet, then Preprod.
-2. Wire the `claim-campaign` V1 contract into the campaign and claim screens.
+2. Test the campaign and claim screens end-to-end in the browser; add whitelist/NIGHT eligibility later.
 
 See [docs/mvp.md](docs/mvp.md) for the delivery boundary and
 [docs/concept.md](docs/concept.md) for the wider product scope.

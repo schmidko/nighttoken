@@ -1,6 +1,6 @@
 export type EligibilityMode = "open" | "whitelist" | "night";
 
-export type StudioToken = { id: string; name: string; symbol: string; decimals: number; totalSupply: string; balance: string; locked: string };
+export type StudioToken = { id: string; name: string; symbol: string; decimals: number; totalSupply: string; balance: string; locked: string; color?: string };
 
 export type Campaign = {
   id: string;
@@ -14,6 +14,10 @@ export type Campaign = {
   eligibility: EligibilityMode;
   minimumNight?: string;
   holdingDays?: number;
+  tokenId?: string;
+  deposit?: string;
+  contractAddress?: string;
+  walletMode?: boolean;
 };
 
 export type CreateTokenInput = Pick<StudioToken, "name" | "symbol" | "decimals" | "totalSupply"> & { description?: string };

@@ -2,6 +2,8 @@
 
 import type { Configuration, ConnectedAPI } from "@midnight-ntwrk/dapp-connector-api";
 
+export const WALLET_SESSION_KEY = "midnight-token-studio:wallet-session:v1";
+
 type InjectedWallet = {
   name?: string;
   icon?: string;

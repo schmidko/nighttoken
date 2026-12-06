@@ -126,6 +126,15 @@ The campaign treasury reads empty afterwards; the creator wallet holds 20,000
 tokens. The CLI wallet provider now signs the unshielded inputs that a
 `receiveUnshielded` payment adds (`facade.signRecipe`).
 
+### Browser campaign flow
+
+The campaign screen now deploys the campaign contract, moves the deposit from
+the token treasury into the creator wallet and deposits it into the campaign
+(three wallet confirmations). The claim page at `/claim/<campaignAddress>`
+reads the metadata from the creator's local storage or from URL parameters,
+reconnects the wallet, shows the remaining treasury and submits `claim` with the
+connected wallet address.
+
 ## Reproduce
 
 ```bash
